@@ -1,0 +1,14 @@
+/target/
+/dist/
+*.app/
+.DS_Store
+.env*
+*.db*
+*.gpx
+*.fit
+*.mp3
+*.dat
+*.zip
+**/project.json
+**/preview.png
+/fixtures-local/

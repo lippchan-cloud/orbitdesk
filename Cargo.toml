@@ -1,0 +1,17 @@
+[package]
+name = "orbitdesk"
+version = "0.1.0"
+edition = "2021"
+description = "Local-first desktop training log and watch face workshop for macOS"
+publish = false
+
+[dependencies]
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+base64 = "0.22"
+quick-xml = "0.37"
+
+[profile.release]
+strip = true
+lto = "thin"
