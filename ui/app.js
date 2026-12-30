@@ -102,7 +102,6 @@ document.addEventListener('click', (ev) => {
   if (fn) run(() => fn(b.dataset.key, b))
 })
 function side() {
-  let w = state.feed.watch
   $('#rail').innerHTML =
     `<div class="logo">${brand}</div>` +
     Object.entries(labels)
@@ -112,12 +111,7 @@ function side() {
       )
       .join('') +
     `<div class="fill"></div>` +
-    btn(
-      'nav',
-      `<div class="row"><i class="pip ${w ? 'lime' : ''}"></i><strong class="ellipsis">${esc(w?.model || '本地模式')}</strong></div><small>${w ? `快照电量 ${num(w.battery?.percent)}%` : '尚未读取手表快照'}</small>`,
-      'device',
-      'gear',
-    )
+    btn('nav', deviceBadge(), 'device', 'gear')
 }
 function top(s, tools = '') {
   $('#top').innerHTML =
@@ -436,10 +430,6 @@ function health() {
       return `<div class="card stack"><div class="between">${field(label, num(pts.at(-1), 1), unit)}<small>${esc(rows.at(-1).day)}</small></div>${graph(pts, ['var(--lime)', 'var(--rust)', 'var(--water)'][i % 3])}</div>`
     })
     .join('')}</div></div>`
-}
-function gear() {
-  let w = state.feed.watch
-  page.innerHTML = `<div class="stack"><div class="card stack"><div class="between"><h2>${esc(w?.model || '尚未同步设备')}</h2><span class="badge">本地快照</span></div>${w ? `<div class="gridstat">${field('电量', num(w.battery?.percent), '%')}${field('固件', w.firmware || '—')}${field('已用空间', w.storage?.totalBytes ? num(w.storage.usedBytes / 1e9, 2) : '—', 'GB')}</div>${bar(w.storage?.totalBytes ? (w.storage.usedBytes * 100) / w.storage.totalBytes : 0)}<p>上次同步　${esc(w.readAt || '暂无时间')}　${esc(w.via)}</p>` : ''}</div><div class="card stack"><h2>本地数据</h2><p>训练和表盘读取自 C-LINK 本机目录。此处显示最近同步的记录，不代表手表正在连接。刷新后重新读取本地快照。</p><div class="gridstat">${field('运动记录', state.feed.activities.length)}${field('健康记录', state.feed.health.length)}${field('工作室工程', state.faces.filter((f) => f.source === 'studio').length)}</div>${state.feed.skipped ? `<p>已跳过 ${state.feed.skipped} 条格式不兼容的记录。</p>` : ''}<hr><p>本地草稿、计划和路线保存在 ~/Library/Application Support/OrbitDesk。需要蓝牙配对、云同步或安装表盘时，请在原客户端完成。</p><div class="line">${btn('nav', '打开表盘工作室', 'primary', 'studio')}${btn('nav', '音乐传输', '', 'music')}</div></div></div>`
 }
 function routes() {
   top('路线库', btn('importGPX', '＋ 导入 GPX', 'primary'))

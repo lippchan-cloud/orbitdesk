@@ -8,12 +8,26 @@ mod mac {
     use std::{
         ffi::{c_char, CStr, CString},
         path::Path,
-        sync::OnceLock,
+        sync::{Mutex, OnceLock},
     };
 
     static APP: OnceLock<App> = OnceLock::new();
     extern "C" {
-        fn orbit_window(page: *const c_char, smoke: i32) -> i32;
+        fn orbit_window(page: *const c_char, smoke: i32, demo: i32) -> i32;
+    }
+
+    #[no_mangle]
+    unsafe extern "C" fn orbit_ble_step(input: *const c_char) -> *mut c_char {
+        static SESSION: OnceLock<Mutex<orbitdesk::bluetooth::Session>> = OnceLock::new();
+        let response = std::panic::catch_unwind(|| {
+            let event: Value = serde_json::from_slice(CStr::from_ptr(input).to_bytes()).ok()?;
+            let mut session = SESSION.get_or_init(Mutex::default).lock().ok()?;
+            Some(session.event(&event))
+        })
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| json!({"code":10002,"msg":"无法处理蓝牙事件","data":null}));
+        CString::new(response.to_string()).unwrap().into_raw()
     }
 
     #[no_mangle]
@@ -47,8 +61,15 @@ mod mac {
         drop(CString::from_raw(out))
     }
     pub fn launch(a: App, smoke: bool, showcase: bool) {
+        let demo = i32::from(a.demo);
         let _ = APP.set(a);
+        let initial = if std::env::args().any(|arg| arg == "--watch") {
+            "gear"
+        } else {
+            "home"
+        };
         let html = include_str!("../ui/index.html")
+            .replace("INITIAL_VIEW", initial)
             .replace("/*STYLE*/", include_str!("../ui/main.css"))
             .replace(
                 "/*LOGIC*/",
@@ -56,13 +77,19 @@ mod mac {
                     include_str!("../ui/app.js"),
                     include_str!("../ui/dial.js"),
                     include_str!("../ui/studio.js"),
+                    include_str!("../ui/bluetooth.js"),
                     include_str!("../ui/start.js"),
                 ]
                 .join("\n"),
             );
         let page = CString::new(html).expect("embedded page");
-        let status =
-            unsafe { orbit_window(page.as_ptr(), if showcase { 2 } else { i32::from(smoke) }) };
+        let status = unsafe {
+            orbit_window(
+                page.as_ptr(),
+                if showcase { 2 } else { i32::from(smoke) },
+                demo,
+            )
+        };
         if smoke && APP.get().is_some_and(|a| a.demo) {
             let _ = std::fs::remove_dir_all(&APP.get().unwrap().root);
         }

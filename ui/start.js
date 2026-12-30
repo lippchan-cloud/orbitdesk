@@ -1,7 +1,7 @@
 async function boot() {
   try {
     await reload()
-    view('home')
+    await view(document.body.dataset.initial)
   } catch (err) {
     $('#rail').innerHTML = `<div class="logo">${brand}</div>`
     top('读取失败')
@@ -20,6 +20,12 @@ window.smoke = async function () {
     await view(k)
     assert(page.children.length > 0, 'empty view ' + k)
   }
+  await testConnect()
+  await handlers.bleRefresh()
+  await awaitBle(() => bluetooth.live?.rssi === -51)
+  await handlers.bleDisconnect()
+  await awaitBle(() => bluetooth.phase === 'idle')
+  assert(!bluetooth.live && !$('.device').textContent.includes('86%'), 'stale Bluetooth data')
   let n = 0
   for (let row of [...state.faces]) {
     const p = await api('face.get', { id: row.id })
@@ -65,7 +71,7 @@ window.smoke = async function () {
     modal.close()
   }
   view('home')
-  return 'UI OK / ' + n + ' designs / ' + Object.keys(labels).length + ' views'
+  return 'UI OK / ' + n + ' designs / ' + Object.keys(labels).length + ' views / BLE simulated'
 }
 
 window.showcase = async function (i) {
@@ -74,6 +80,24 @@ window.showcase = async function (i) {
   if (i === 0) view('home')
   if (i === 1) view('studio')
   if (i === 2) await handlers.open('preset:1')
+  if (i === 3) await testConnect()
   await new Promise((done) => setTimeout(done, 460))
   return true
+}
+
+async function awaitBle(check) {
+  const end = Date.now() + 4000
+  while (!check()) {
+    if (Date.now() > end) throw Error('Bluetooth timeout ' + bluetooth.phase)
+    await new Promise((done) => setTimeout(done, 30))
+  }
+}
+async function testConnect() {
+  await view('gear')
+  await handlers.bleScan()
+  await awaitBle(() => $('#blePanel [data-act="bleConnect"]'))
+  $('#blePanel [data-act="bleConnect"]').click()
+  await awaitBle(() => bluetooth.phase === 'connected' && bluetooth.live?.battery === 86)
+  if (!$('#blePanel').textContent.includes('NOMAD') || !$('.device').textContent.includes('86%'))
+    throw Error('Bluetooth UI')
 }

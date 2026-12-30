@@ -780,3 +780,77 @@ th {
     min-height: 325px;
   }
 }
+
+#blePanel {
+  background:
+    radial-gradient(ellipse 340px 240px at 110px 90px, #20323a, transparent),
+    linear-gradient(115deg, #182125, var(--card) 67%);
+  border-color: #303d42;
+}
+.ble-hero {
+  display: grid;
+  grid-template-columns: minmax(110px, 17%) minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+}
+.ble-hero .stack {
+  gap: 9px;
+  min-width: 0;
+}
+.ble-hero h2 {
+  font-size: 26px;
+  letter-spacing: -0.6px;
+  color: var(--fg);
+}
+.ble-hero .line {
+  color: var(--fg);
+  justify-self: end;
+}
+.ble-watch {
+  width: 100%;
+  max-width: 200px;
+}
+.ble-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 20px 0 8px;
+  gap: 20px;
+  border-top: 1px solid var(--divider);
+}
+.ble-stats .big {
+  font-size: 26px;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+.ble-peer {
+  border-top: 1px solid var(--divider);
+  padding-top: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .searching .wave {
+    transform-origin: center;
+    animation: bleSignal 1.6s ease-out infinite;
+  }
+  @keyframes bleSignal {
+    from {
+      transform: scale(0.85);
+      opacity: 1;
+    }
+    to {
+      transform: scale(1.25);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 1130px) {
+  .ble-hero {
+    gap: 16px;
+  }
+  .ble-hero .line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ble-stats .big {
+    font-size: 22px;
+  }
+}

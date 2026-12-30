@@ -1,6 +1,6 @@
 # OrbitDesk
 
-面向 Apple 芯片 Mac 的本地训练日志和 NOMAD 表盘工作室。Rust 实现数据读取、训练统计、文件交换和 MCP 工具，AppKit 管理窗口及文件对话框，系统 WebKit 负责交互和表盘渲染。
+面向 Apple 芯片 Mac 的本地训练日志和 NOMAD 表盘工作室。Rust 实现蓝牙连接状态管理、数据读取、训练统计、文件交换和 MCP 工具。macOS Core Bluetooth 负责手表通信，AppKit 管理窗口及文件对话框，系统 WebKit 负责交互和表盘渲染。
 
 [下载 macOS 版](https://github.com/lippchan-cloud/orbitdesk/releases/latest) · [原版功能对照](docs/features.md) · [使用与测试](docs/guide.md)
 
@@ -16,6 +16,14 @@
 
 ![表盘编辑器，使用内置潮汐线模板](docs/demo-editor.png)
 
+## 蓝牙连接手表
+
+0.2.0 起，在「我的手表」点击「搜索手表」，允许 macOS 蓝牙访问，然后选择附近的 COROS NOMAD 并点击「连接」。应用会显示连接状态、信号强度和手表开放读取的电量、设备型号、固件版本。没有开放的字段显示为「—」。
+
+点击「读取手表」更新蓝牙数据，右上角「刷新」更新本地记录。账号绑定、训练同步和表盘安装仍需原客户端。详见[连接步骤与排查](docs/guide.md#蓝牙连接)。
+
+![我的手表，模拟连接与演示数据](docs/demo-bluetooth.png)
+
 ## 构建
 
 需要 macOS、Xcode 命令行工具和稳定版 Rust。发布版目标为 macOS 13 及以上的 Apple 芯片 Mac。构建后运行不依赖 Node、Electron 或本地 HTTP 服务。
@@ -30,7 +38,7 @@ cargo run --locked -- --demo
 
 ## 数据边界
 
-- 训练记录、体征和手表状态来自本机 C-LINK 缓存。不会上传运动、路线或表盘。没有数据时，可使用内置模板、计划和 GPX 功能。
+- 训练记录、体征和手表历史快照来自本机 C-LINK 缓存。蓝牙设备标识和本次读数只在内存中使用。不会上传运动、路线或表盘。没有数据时，可使用内置模板、计划和 GPX 功能。
 - 所有新建计划、笔记、收藏、路线及本地表盘副本都保存在 `~/Library/Application Support/OrbitDesk/`。此目录可单独备份。
 - 只有确认「另存到 C-LINK」才会往兼容工程库新增目录。应用不覆盖原工程，不修改原客户端的训练数据库。
 - CSV、GPX、JSON 和 PNG 可能包含个人信息或设计素材。请在分享前检查。仓库里的图片使用内置演示数据。

@@ -1,3 +1,4 @@
+#import "watch.h"
 #import <Cocoa/Cocoa.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <WebKit/WebKit.h>
@@ -12,6 +13,8 @@ typedef void (^Reply)(id, NSString *);
 @property(strong) WKWebView *view;
 @property(copy) NSString *html;
 @property(strong) dispatch_queue_t work;
+@property(strong) ODWatch *watch;
+@property BOOL simulated;
 @property BOOL smoke;
 @property BOOL showcase;
 @property int result;
@@ -33,6 +36,9 @@ typedef void (^Reply)(id, NSString *);
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app {
   return YES;
+}
+- (void)applicationWillTerminate:(NSNotification *)notification {
+  [self.watch close];
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
   self.work = dispatch_queue_create("app.orbitdesk.io", DISPATCH_QUEUE_SERIAL);
@@ -93,6 +99,8 @@ typedef void (^Reply)(id, NSString *);
                                   name:@"orbit"];
   self.view = [[WKWebView alloc] initWithFrame:bounds configuration:config];
   self.view.navigationDelegate = self;
+  self.watch = [[ODWatch alloc] initWithWebView:self.view
+                                      simulated:self.simulated];
   self.window.contentView = self.view;
   [self.window center];
   if (!self.smoke) {
@@ -118,7 +126,7 @@ typedef void (^Reply)(id, NSString *);
                                            : WKNavigationActionPolicyCancel);
 }
 - (void)capture:(int)index {
-  NSArray *names = @[ @"home", @"studio", @"editor" ];
+  NSArray *names = @[ @"home", @"studio", @"editor", @"bluetooth" ];
   if (index == names.count) {
     [self finish];
     return;
@@ -218,6 +226,10 @@ typedef void (^Reply)(id, NSString *);
     return;
   }
   NSString *op = data[@"op"];
+  if ([op hasPrefix:@"ble."]) {
+    [self.watch handle:op request:data[@"request"] reply:reply];
+    return;
+  }
   NSDictionary *ext = @{
     @"route.import" : @"gpx",
     @"route.export" : @"gpx",
@@ -265,13 +277,14 @@ typedef void (^Reply)(id, NSString *);
              }];
 }
 @end
-int orbit_window(const char *page, int smoke) {
+int orbit_window(const char *page, int smoke, int demo) {
   @autoreleasepool {
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:smoke ? NSApplicationActivationPolicyAccessory
                                      : NSApplicationActivationPolicyRegular];
     Host *host = [Host new];
     host.smoke = smoke > 0;
+    host.simulated = host.smoke || demo;
     host.showcase = smoke == 2;
     host.html = [NSString stringWithUTF8String:page];
     NSApp.delegate = host;

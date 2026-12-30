@@ -1,4 +1,5 @@
 //! OrbitDesk's local command boundary. No HTTP server, cloud API or credential store.
+pub mod bluetooth;
 mod bridge;
 pub mod data;
 pub mod faces;
